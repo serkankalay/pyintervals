@@ -236,3 +236,14 @@ class IntervalHandler:
         if interval.is_degenerate:
             return self.value_at_time(interval.start)
         return self._fetch_value_over(interval, max, -math.inf)
+
+    def intervals_overlapping_with(self, timespan: Interval) -> list[Interval]:
+        intervals: list[Interval] = []
+        for i, node in enumerate(_relevant_nodes(self.__projection_graph, timespan)):
+            if i == 0:
+                intervals.extend(
+                    filter(lambda iv: not iv.is_degenerate or node.time_point == timespan.start, node.intervals)
+                )
+            elif node.time_point < timespan.end:
+                intervals.extend(node.starting_intervals)
+        return intervals

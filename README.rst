@@ -218,7 +218,8 @@ Features:
     - ✅ Own intervals with associated values
     - ✅ Provide value projection graph
     - ✅ Query value over time
-    - 🚧 Access intervals overlapping with a specific timespan
+    - ✅ Query min/max value over time
+    - ✅ Access intervals overlapping with a specific timespan
 - Single-level Pegging:
     - 🚧 Introduce object association to Intervals
     - 🚧 Single level pegging with first-in-first-out
