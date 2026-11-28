@@ -36,9 +36,7 @@ typecheck = [
     "sortedcontainers-stubs>=2.4.2,<3",
 ]
 linting = [
-    "black>=22.10,<25.0",
-    "flake8>=5.0.4,<7.0.0",
-    "isort>=5.7.0,<6",
+    "ruff>=0.17,<0.18",
 ]
 docs = [
     "sphinx~=7.3.7",
@@ -71,22 +69,12 @@ exclude_lines = [
     "if TYPE_CHECKING:",
 ]
 
-[tool.black]
+[tool.ruff]
 line-length = 120
-include = '\.pyi?$'
-exclude = '''
-/(
-\.eggs
-| \.git
-| \.mypy_cache
-| \.venv
-| _build
-| build
-| dist
-)/
-'''
+target-version = "py313"
 
-[tool.isort]
-line_length = 120
-profile = 'black'
-add_imports = ['from __future__ import annotations']
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+
+[tool.ruff.lint.isort]
+required-imports = ["from __future__ import annotations"]

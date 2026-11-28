@@ -546,12 +546,12 @@ def test_first_negative_point(
     else:
         assert first_negative is not None, f"Expected non-None for {test_id}"
         assert first_negative.time_point == expected_time_point, (
-            f"Expected time_point {expected_time_point} for {test_id}, " f"got {first_negative.time_point}"
+            f"Expected time_point {expected_time_point} for {test_id}, got {first_negative.time_point}"
         )
         if expected_value_check:
-            assert expected_value_check(
-                first_negative.value
-            ), f"Value check failed for {test_id}: value={first_negative.value}"
+            assert expected_value_check(first_negative.value), (
+                f"Value check failed for {test_id}: value={first_negative.value}"
+            )
 
     if additional_assertions:
         additional_assertions(handler)
@@ -735,12 +735,12 @@ def test_first_negative_point_operations(
     else:
         assert first_negative is not None, f"Expected non-None for {test_id}"
         assert first_negative.time_point == expected_time_point, (
-            f"Expected time_point {expected_time_point} for {test_id}, " f"got {first_negative.time_point}"
+            f"Expected time_point {expected_time_point} for {test_id}, got {first_negative.time_point}"
         )
         if expected_value_check:
-            assert expected_value_check(
-                first_negative.value
-            ), f"Value check failed for {test_id}: value={first_negative.value}"
+            assert expected_value_check(first_negative.value), (
+                f"Value check failed for {test_id}: value={first_negative.value}"
+            )
 
 
 @pytest.mark.parametrize(
@@ -843,8 +843,7 @@ def test_first_negative_point_after_remove(
     else:
         assert first_negative is not None, f"Expected non-None after removal for {test_id}"
         assert first_negative.time_point == expected_after_remove, (
-            f"Expected time_point {expected_after_remove} after removal for {test_id}, "
-            f"got {first_negative.time_point}"
+            f"Expected time_point {expected_after_remove} after removal for {test_id}, got {first_negative.time_point}"
         )
 
 
@@ -965,11 +964,11 @@ def test_first_negative_point_after_add(
     else:
         assert first_negative is not None, f"Expected non-None after adding for {test_id}"
         assert first_negative.time_point == expected_after_add, (
-            f"Expected time_point {expected_after_add} after adding for {test_id}, " f"got {first_negative.time_point}"
+            f"Expected time_point {expected_after_add} after adding for {test_id}, got {first_negative.time_point}"
         )
         # Verify the value is negative
         assert first_negative.value < 0, (
-            f"Expected negative value after adding for {test_id}, " f"got {first_negative.value}"
+            f"Expected negative value after adding for {test_id}, got {first_negative.value}"
         )
 
 
@@ -1051,24 +1050,24 @@ def test_clone_basic(test_id: str, intervals: list[Interval], tz: None) -> None:
     assert cloned.intervals == handler.intervals, f"Intervals mismatch for {test_id}"
 
     # Clone should have same projection graph structure
-    assert len(cloned.projection_graph) == len(
-        handler.projection_graph
-    ), f"Projection graph length mismatch for {test_id}"
-    assert [n.time_point for n in cloned.projection_graph] == [
-        n.time_point for n in handler.projection_graph
-    ], f"Projection graph time points mismatch for {test_id}"
+    assert len(cloned.projection_graph) == len(handler.projection_graph), (
+        f"Projection graph length mismatch for {test_id}"
+    )
+    assert [n.time_point for n in cloned.projection_graph] == [n.time_point for n in handler.projection_graph], (
+        f"Projection graph time points mismatch for {test_id}"
+    )
 
     # Clone should have same first_negative_point
     if handler.first_negative_point is None:
         assert cloned.first_negative_point is None, f"Expected None first_negative_point for {test_id}"
     else:
         assert cloned.first_negative_point is not None, f"Expected non-None first_negative_point for {test_id}"
-        assert (
-            cloned.first_negative_point.time_point == handler.first_negative_point.time_point
-        ), f"First negative point time mismatch for {test_id}"
-        assert (
-            cloned.first_negative_point.value == handler.first_negative_point.value
-        ), f"First negative point value mismatch for {test_id}"
+        assert cloned.first_negative_point.time_point == handler.first_negative_point.time_point, (
+            f"First negative point time mismatch for {test_id}"
+        )
+        assert cloned.first_negative_point.value == handler.first_negative_point.value, (
+            f"First negative point value mismatch for {test_id}"
+        )
 
     # Clone should have same timezone
     assert cloned._tz == handler._tz, f"Timezone mismatch for {test_id}"
@@ -1122,42 +1121,42 @@ def test_clone_independence(test_id: str, intervals: list[Interval]) -> None:
     if "add_to_original" in test_id:
         # Add to original, clone should be unaffected
         handler.add([Interval(datetime(2024, 1, 1), datetime(2024, 1, 10), value=10)])
-        assert (
-            len(handler.intervals) == original_intervals_count + 1
-        ), f"Original intervals count should increase for {test_id}"
-        assert (
-            len(cloned.intervals) == cloned_intervals_count
-        ), f"Cloned intervals count should remain unchanged for {test_id}"
+        assert len(handler.intervals) == original_intervals_count + 1, (
+            f"Original intervals count should increase for {test_id}"
+        )
+        assert len(cloned.intervals) == cloned_intervals_count, (
+            f"Cloned intervals count should remain unchanged for {test_id}"
+        )
     elif "remove_from_original" in test_id:
         # Remove from original, clone should be unaffected
         to_remove = handler.intervals[0]
         handler.remove([to_remove])
-        assert (
-            len(handler.intervals) == original_intervals_count - 1
-        ), f"Original intervals count should decrease for {test_id}"
-        assert (
-            len(cloned.intervals) == cloned_intervals_count
-        ), f"Cloned intervals count should remain unchanged for {test_id}"
+        assert len(handler.intervals) == original_intervals_count - 1, (
+            f"Original intervals count should decrease for {test_id}"
+        )
+        assert len(cloned.intervals) == cloned_intervals_count, (
+            f"Cloned intervals count should remain unchanged for {test_id}"
+        )
         assert to_remove in cloned.intervals, f"Removed interval should still be in clone for {test_id}"
     elif "add_to_clone" in test_id:
         # Add to clone, original should be unaffected
         cloned.add([Interval(datetime(2024, 1, 1), datetime(2024, 1, 10), value=10)])
-        assert (
-            len(cloned.intervals) == cloned_intervals_count + 1
-        ), f"Cloned intervals count should increase for {test_id}"
-        assert (
-            len(handler.intervals) == original_intervals_count
-        ), f"Original intervals count should remain unchanged for {test_id}"
+        assert len(cloned.intervals) == cloned_intervals_count + 1, (
+            f"Cloned intervals count should increase for {test_id}"
+        )
+        assert len(handler.intervals) == original_intervals_count, (
+            f"Original intervals count should remain unchanged for {test_id}"
+        )
     elif "remove_from_clone" in test_id:
         # Remove from clone, original should be unaffected
         to_remove = cloned.intervals[0]
         cloned.remove([to_remove])
-        assert (
-            len(cloned.intervals) == cloned_intervals_count - 1
-        ), f"Cloned intervals count should decrease for {test_id}"
-        assert (
-            len(handler.intervals) == original_intervals_count
-        ), f"Original intervals count should remain unchanged for {test_id}"
+        assert len(cloned.intervals) == cloned_intervals_count - 1, (
+            f"Cloned intervals count should decrease for {test_id}"
+        )
+        assert len(handler.intervals) == original_intervals_count, (
+            f"Original intervals count should remain unchanged for {test_id}"
+        )
         assert to_remove in handler.intervals, f"Removed interval should still be in original for {test_id}"
 
 
@@ -1208,7 +1207,7 @@ def test_clone_preserves_values(test_id: str, intervals: list[Interval], test_ti
             original_value = handler.value_at_time(time_point)
             cloned_value = cloned.value_at_time(time_point)
             assert original_value == cloned_value, (
-                f"Value mismatch at {time_point} for {test_id}: " f"original={original_value}, cloned={cloned_value}"
+                f"Value mismatch at {time_point} for {test_id}: original={original_value}, cloned={cloned_value}"
             )
         except RuntimeError:
             # If time point is out of range, both should fail
