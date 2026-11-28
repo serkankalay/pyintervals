@@ -38,7 +38,7 @@ typecheck = [
 linting = [
     "black>=22.10,<25.0",
     "flake8>=5.0.4,<7.0.0",
-    "isort>=5.7.0,<6",
+    "isort>=5.7.0,<10",
 ]
 docs = [
     "sphinx~=7.3.7",
