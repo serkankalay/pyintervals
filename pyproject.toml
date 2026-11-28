@@ -1,50 +1,75 @@
-[tool.poetry]
+[project]
 name = "pyintervals"
 version = "1.8.0"
 description = "Efficient interval operations."
-authors = ["Serkan Kalay <serkanosmankalay@gmail.com>"]
+authors = [{ name = "Serkan Kalay", email = "serkanosmankalay@gmail.com" }]
 license = "MIT"
-classifiers = [
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
-    "Programming Language :: Python :: 3.14",
-    "Programming Language :: Python :: 3.15",
-]
+license-files = ["LICENSE"]
 readme = "README.rst"
-packages = [
-    {include = "pyintervals", from = "src"},
-    {include = "pyintervals/py.typed", from = "src"}
-]
-include = ["CHANGELOG.rst", "README.rst"]
-repository = "https://github.com/serkankalay/pyintervals"
+requires-python = ">=3.13"
 keywords = [
     "interval",
     "timespan",
 ]
+classifiers = [
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Typing :: Typed",
+]
+dependencies = [
+    "sortedcontainers>=2.4.0,<3",
+    "more-itertools>=10.0,<11",
+]
 
-[tool.poetry.dependencies]
-python = ">=3.12,<4.0.0"
-importlib-metadata = {version = ">=1,<5", python = "<3.8"}
-sortedcontainers = "^2.4.0"
-more-itertools = "^10.0"
+[project.urls]
+Repository = "https://github.com/serkankalay/pyintervals"
 
-[tool.poetry.group.test.dependencies]
-pytest = ">=7.0.1,<9.0.0"
-pytest-cov = ">=4,<6"
-pytest-benchmark = "^4.0.0"
+[dependency-groups]
+test = [
+    "pytest>=7.0.1,<9.0.0",
+    "pytest-cov>=4,<6",
+    "pytest-benchmark>=4.0.0,<5",
+]
+typecheck = [
+    "mypy>=1.12,<2.0",
+    "sortedcontainers-stubs>=2.4.2,<3",
+]
+linting = [
+    "black>=22.10,<25.0",
+    "flake8>=5.0.4,<7.0.0",
+    "isort>=5.7.0,<6",
+]
+docs = [
+    "sphinx~=7.3.7",
+    "furo~=2024.4.27",
+]
+dev = [
+    { include-group = "test" },
+    { include-group = "typecheck" },
+    { include-group = "linting" },
+]
 
-[tool.poetry.group.typecheck.dependencies]
-mypy = ">=1.12,<2.0"
-sortedcontainers-stubs = "^2.4.2"
+[build-system]
+requires = ["uv_build>=0.13.8,<0.14"]
+build-backend = "uv_build"
 
-[tool.poetry.group.linting.dependencies]
-black = ">=22.10,<25.0"
-flake8 = ">=5.0.4,<7.0.0"
-isort = "^5.7.0"
+[tool.uv.build-backend]
+source-include = ["CHANGELOG.rst"]
 
-[tool.poetry.group.dev.dependencies]
-tox = ">=3.26,<5.0"
-twine = "^6.2.0"
+[tool.coverage.run]
+branch = true
+
+[tool.coverage.report]
+fail_under = 98
+exclude_lines = [
+    "pragma: no cover",
+    "raise NotImplementedError",
+    "def __repr__",
+    "@overload",
+    '^\s+\.\.\.',
+    "if TYPE_CHECKING:",
+]
 
 [tool.black]
 line-length = 120
@@ -54,7 +79,6 @@ exclude = '''
 \.eggs
 | \.git
 | \.mypy_cache
-| \.tox
 | \.venv
 | _build
 | build
@@ -66,7 +90,3 @@ exclude = '''
 line_length = 120
 profile = 'black'
 add_imports = ['from __future__ import annotations']
-
-[build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
