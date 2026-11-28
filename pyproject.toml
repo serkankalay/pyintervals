@@ -32,7 +32,7 @@ test = [
     "pytest-benchmark>=4.0.0,<5",
 ]
 typecheck = [
-    "mypy>=1.12,<2.0",
+    "mypy>=1.12,<3.0",
     "sortedcontainers-stubs>=2.4.2,<3",
 ]
 linting = [
