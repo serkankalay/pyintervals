@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import itertools
+import math
 import operator
 from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass
@@ -217,3 +218,21 @@ class IntervalHandler:
     @property
     def first_negative_point(self) -> TimeValueNode | None:
         return self.__first_negative
+
+    def _fetch_value_over(self, interval: Interval, fn: Callable[[float, float], float], start: float) -> float:
+        current = start
+        for node in _relevant_nodes(self.__projection_graph, interval):
+            if node.time_point >= interval.end:
+                break
+            current = fn(current, node.value)
+        return current
+
+    def min_over(self, interval: Interval) -> float:
+        if interval.is_degenerate:
+            return self.value_at_time(interval.start)
+        return self._fetch_value_over(interval, min, math.inf)
+
+    def max_over(self, interval: Interval) -> float:
+        if interval.is_degenerate:
+            return self.value_at_time(interval.start)
+        return self._fetch_value_over(interval, max, -math.inf)
