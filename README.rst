@@ -188,6 +188,53 @@ What we essentially are curious about is the status of that beautiful store at a
   capacity.value_at_time(datetime(2025,7,22,15,59))
   >>> 1  # Open
 
+Minimum and maximum value over a timespan
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Knowing the status at a single moment is often not enough. You do not want to arrive at the
+patisserie only to be shown the door halfway through your cake, so the question becomes:
+is the shop open during my *whole* visit? ``min_over`` and ``max_over`` answer this by returning
+the lowest and the highest value the handler takes over a given interval.
+
+.. code-block:: python
+
+  # A visit from 13:30 to 15:00
+  afternoon_visit = Interval(start=datetime(2025,7,21,13,30), end=datetime(2025,7,21,15,0))
+
+  capacity.min_over(afternoon_visit)
+  >>> 1  # Open during the whole visit
+
+  # A visit from 11:30 to 13:30, running into the lunch break
+  lunch_visit = Interval(start=datetime(2025,7,21,11,30), end=datetime(2025,7,21,13,30))
+
+  capacity.min_over(lunch_visit)
+  >>> 0  # Closed at some point during the visit
+
+  capacity.max_over(lunch_visit)
+  >>> 1  # Open at some point during the visit
+
+The given interval is treated as ``[start, end)``, so a value that only begins at its ``end`` is not
+taken into account. For a degenerate interval, both return the value at that moment,
+just like ``value_at_time``.
+
+Intervals overlapping with a timespan
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Sometimes the value is not what you are after, but the intervals behind it.
+``intervals_overlapping_with`` returns the intervals of the handler that overlap with a given
+timespan, following the same rules as ``overlaps``.
+
+.. code-block:: python
+
+  capacity.intervals_overlapping_with(lunch_visit)
+  >>> [mon_interval_1, mon_interval_2]
+
+  # Nothing overlaps with the lunch break itself
+  lunch_break = Interval(start=datetime(2025,7,21,12,0), end=datetime(2025,7,21,13,0))
+
+  capacity.intervals_overlapping_with(lunch_break)
+  >>> []
+
 See roadmap_ for the list of available and upcoming features.
 
 When?
