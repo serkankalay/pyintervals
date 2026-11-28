@@ -40,8 +40,7 @@ jobs:
       run: uv sync --locked
     - name: Style
       run: |
-        uv run --no-sync black --check --diff src/ tests/
-        uv run --no-sync isort --check-only --diff src/ tests/
-        uv run --no-sync flake8 src/ tests/
+        uv run --no-sync ruff format --check --diff src/ tests/
+        uv run --no-sync ruff check src/ tests/
     - name: Typecheck
       run: uv run --no-sync mypy --pretty --strict src/

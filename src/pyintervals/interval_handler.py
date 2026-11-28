@@ -49,7 +49,7 @@ def _operate(
 ) -> IntervalHandler:
     """Only call this function through the methods bound to `IntervalHandler`."""
     if not isinstance(b, IntervalHandler):
-        raise TypeError(f"unsupported operand type(s) for {operand.__name__}: " f"'{type(a)}' and '{type(b)}'")
+        raise TypeError(f"unsupported operand type(s) for {operand.__name__}: '{type(a)}' and '{type(b)}'")
     change_times = set(n.time_point for n in itertools.chain(a.projection_graph, b.projection_graph))
 
     return IntervalHandler(

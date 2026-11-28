@@ -99,22 +99,18 @@ def _via_handler[T](items: Iterable[T], key: Callable[[T], Interval], group_touc
 
 
 @overload
-def group_connected[
-    T: HasInterval
-](of: Iterable[T], *, assume_sorted: bool = False, group_touching: bool = True) -> Iterator[list[T]]: ...
+def group_connected[T: HasInterval](
+    of: Iterable[T], *, assume_sorted: bool = False, group_touching: bool = True
+) -> Iterator[list[T]]: ...
 
 
 @overload
-def group_connected[
-    T
-](
+def group_connected[T](
     of: Iterable[T], *, key: Callable[[T], Interval], assume_sorted: bool = False, group_touching: bool = True
 ) -> Iterator[list[T]]: ...
 
 
-def group_connected[
-    T
-](
+def group_connected[T](
     of: Iterable[T],
     *,
     key: Callable[[T], Interval] | None = None,
