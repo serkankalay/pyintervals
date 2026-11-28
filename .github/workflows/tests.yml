@@ -9,22 +9,39 @@ on:
       - master
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.12", "3.13", "3.14", "3.15"]
+        python-version: ["3.13", "3.14", "3.15"]
 
     steps:
-    - uses: actions/checkout@v1
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v2
+    - uses: actions/checkout@v4
+    - name: Set up uv with Python ${{ matrix.python-version }}
+      uses: astral-sh/setup-uv@v6
       with:
         python-version: ${{ matrix.python-version }}
     - name: Install dependencies
+      run: uv sync --locked --no-default-groups --group test
+    - name: Test
+      run: uv run --no-sync pytest -v --cov=pyintervals
+
+  check:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v6
+      with:
+        python-version: "3.14"
+    - name: Install dependencies
+      run: uv sync --locked
+    - name: Style
       run: |
-        python -m pip install --upgrade pip
-        pip install tox tox-gh-actions "poetry>=2.4,<3"
-    - name: Test with tox
-      run: tox
+        uv run --no-sync black --check --diff src/ tests/
+        uv run --no-sync isort --check-only --diff src/ tests/
+        uv run --no-sync flake8 src/ tests/
+    - name: Typecheck
+      run: uv run --no-sync mypy --pretty --strict src/
