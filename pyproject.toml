@@ -40,7 +40,7 @@ linting = [
 ]
 docs = [
     "sphinx~=7.3.7",
-    "furo~=2024.4.27",
+    "furo>=2024.4.27,<2025.13.0",
 ]
 dev = [
     { include-group = "test" },
