@@ -39,8 +39,10 @@ have an activity or a proxy for it.
   that the hotel has at least 1 room with desired number of beds for the dates selected.
   For such cases, you need to control some information overlapping with an interval.
 
-As the examples suggest, **pyintervals** defines intervals with date and time.
-However, adding support for other comparable types such as ``int``, ``float`` is also possible.
+As the examples suggest, intervals are mostly about date and time, and that is what the
+examples below use. However, **pyintervals** works with any type that can be put in order,
+such as ``int``, ``float`` or the types of `whenever <https://github.com/ariebovenberg/whenever>`_.
+See `Other types of points`_.
 
 How?
 --------
@@ -283,6 +285,48 @@ Division raises a ``ZeroDivisionError`` when the handler on the right is 0 at a 
 the handler on the left has an interval. ``reserved / seats`` works, as there are seats whenever
 there is a reservation, while ``seats / reserved`` does not.
 
+Other types of points
+~~~~~~~~~~~~~~~~~~~~~
+
+The start and the end of an interval do not have to be a ``datetime``. Anything that can be put
+in order with ``<`` and ``<=`` will do, as long as all points of a handler are of the same type.
+
+.. code-block:: python
+
+  # Positions on a shelf, in centimeters
+  shelf = IntervalHandler([Interval(start=0, end=40, value=1), Interval(start=25, end=90, value=1)])
+
+  shelf.value_at_time(30)
+  >>> 2
+
+  # Exact moments in time, with whenever
+  from whenever import Instant
+
+  call = Interval(start=Instant.from_utc(2025,7,21,9), end=Instant.from_utc(2025,7,21,9,45))
+
+``duration`` and ``get_area`` need a bit more: the points have to support ``-`` as well.
+What you get back is whatever the difference of two points is.
+
+.. code-block:: python
+
+  Interval(start=0, end=40).duration()
+  >>> 40
+
+  call.duration()
+  >>> TimeDelta("PT45m")
+
+  # Words can be put in order, but there is no distance between them
+  Interval(start="apple", end="cherry").overlaps_with(Interval(start="banana", end="date"))
+  >>> True
+
+  Interval(start="apple", end="cherry").duration()
+  >>> TypeError: unsupported operand type(s) for -: 'str' and 'str'
+
+The types follow the points for a type checker, too: ``Interval(0, 40)`` is an ``Interval[int]`` and
+a handler of those is an ``IntervalHandler[int]``. Without a parameter, ``Interval`` and ``IntervalHandler``
+stand for ``Interval[datetime]`` and ``IntervalHandler[datetime]``. An empty handler of another type needs
+to be told so, as there is nothing to tell the type from: ``IntervalHandler[int]()``.
+
 See roadmap_ for the list of available and upcoming features.
 
 When?
@@ -322,8 +366,8 @@ Features:
     - 🚧 Enable callback for pegging quantity
     - 🚧 Enable callback for pegging matching
 - Support other comparable types
-    - 🚧 Define comparable protocol and generics
-    - 🚧 Adapt Interval and Interval Handler concepts
+    - ✅ Define comparable protocol and generics
+    - ✅ Adapt Interval and Interval Handler concepts
 
 Acknowledgements
 ----------------
