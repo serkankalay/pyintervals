@@ -2,28 +2,30 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Protocol, cast, overload
-from zoneinfo import ZoneInfo
+from datetime import datetime
+from typing import Any, Protocol, cast, overload
 
+from ._typing import Ordered
 from .interval import Interval
 from .interval_handler import IntervalHandler
 
 
-class HasInterval(Protocol):
+class HasInterval[P: Ordered = datetime](Protocol):
     @property
-    def interval(self) -> Interval: ...
+    def interval(self) -> Interval[P]: ...
 
 
-def _by_interval_attribute(item: HasInterval) -> Interval:
+def _by_interval_attribute[P: Ordered](item: HasInterval[P]) -> Interval[P]:
     return item.interval
 
 
-def _sweep[T](items: Iterable[T], key: Callable[[T], Interval], group_touching: bool) -> Iterator[list[T]]:
+def _sweep[T, P: Ordered](
+    items: Iterable[T], key: Callable[[T], Interval[P]], group_touching: bool
+) -> Iterator[list[T]]:
     """Streams groups of connected items out of ``items``, which must be ordered by ``start``."""
     group: list[T] = []
-    group_end: datetime | None = None
-    previous_start: datetime | None = None
+    group_end: P | None = None
+    previous_start: P | None = None
 
     for item in items:
         interval = key(item)
@@ -51,15 +53,17 @@ def _sweep[T](items: Iterable[T], key: Callable[[T], Interval], group_touching: 
 
 
 @dataclass(frozen=True, order=True)
-class _OwnedInterval[T](Interval):
+class _OwnedInterval[P: Ordered, T](Interval[P]):
     """An interval that remembers the item it was made for, so the handler's nodes lead back to the items."""
 
     owner: T = field(kw_only=True, compare=False, repr=False)
 
 
-def _via_handler[T](items: Iterable[T], key: Callable[[T], Interval], group_touching: bool) -> Iterator[list[T]]:
+def _via_handler[T, P: Ordered](
+    items: Iterable[T], key: Callable[[T], Interval[P]], group_touching: bool
+) -> Iterator[list[T]]:
     """Groups connected items out of ``items`` in any order, by walking an ``IntervalHandler``'s graph."""
-    intervals: list[_OwnedInterval[T]] = []
+    intervals: list[_OwnedInterval[P, T]] = []
     for item in items:
         interval = key(item)
         if not interval.is_degenerate:
@@ -69,11 +73,10 @@ def _via_handler[T](items: Iterable[T], key: Callable[[T], Interval], group_touc
     if not intervals:
         return
 
-    handler = IntervalHandler(tz=cast("ZoneInfo | timezone | None", intervals[0].start.tzinfo))
-    handler.add(intervals)
+    handler = IntervalHandler(intervals)
 
     group: list[T] = []
-    group_end: datetime | None = None
+    group_end: P | None = None
     for node in handler.projection_graph:
         if node.value > 0:
             current_intervals = node.starting_intervals
@@ -82,13 +85,13 @@ def _via_handler[T](items: Iterable[T], key: Callable[[T], Interval], group_touc
                 # `starting_intervals` has one entry per item starting here, in input order.
                 if group_end is None or (new_group_end is not None and new_group_end > group_end):
                     group_end = new_group_end
-                group.extend(cast("_OwnedInterval[T]", i).owner for i in current_intervals)
+                group.extend(cast("_OwnedInterval[P, T]", i).owner for i in current_intervals)
             else:
                 if group_end is None or group_end > node.time_point:
-                    group.extend(cast("_OwnedInterval[T]", i).owner for i in current_intervals)
+                    group.extend(cast("_OwnedInterval[P, T]", i).owner for i in current_intervals)
                 else:
                     yield group
-                    group = list(cast("_OwnedInterval[T]", i).owner for i in current_intervals)
+                    group = list(cast("_OwnedInterval[P, T]", i).owner for i in current_intervals)
 
                 if group_end is None or (new_group_end is not None and new_group_end > group_end):
                     group_end = new_group_end
@@ -99,21 +102,21 @@ def _via_handler[T](items: Iterable[T], key: Callable[[T], Interval], group_touc
 
 
 @overload
-def group_connected[T: HasInterval](
+def group_connected[T: HasInterval[Any]](
     of: Iterable[T], *, assume_sorted: bool = False, group_touching: bool = True
 ) -> Iterator[list[T]]: ...
 
 
 @overload
-def group_connected[T](
-    of: Iterable[T], *, key: Callable[[T], Interval], assume_sorted: bool = False, group_touching: bool = True
+def group_connected[T, P: Ordered](
+    of: Iterable[T], *, key: Callable[[T], Interval[P]], assume_sorted: bool = False, group_touching: bool = True
 ) -> Iterator[list[T]]: ...
 
 
 def group_connected[T](
     of: Iterable[T],
     *,
-    key: Callable[[T], Interval] | None = None,
+    key: Callable[[T], Interval[Any]] | None = None,
     assume_sorted: bool = False,
     group_touching: bool = True,
 ) -> Iterator[list[T]]:
@@ -136,6 +139,6 @@ def group_connected[T](
             another item overlaps both.
     """
     # Without `key`, the overloads guarantee `T` has an `interval` attribute.
-    resolved_key = key if key is not None else cast(Callable[[T], Interval], _by_interval_attribute)
+    resolved_key = key if key is not None else cast(Callable[[T], Interval[Any]], _by_interval_attribute)
 
     return _sweep(of, resolved_key, group_touching) if assume_sorted else _via_handler(of, resolved_key, group_touching)

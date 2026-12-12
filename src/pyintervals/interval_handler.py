@@ -5,37 +5,37 @@ import math
 import operator
 from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
-from typing import Self
-from zoneinfo import ZoneInfo
+from datetime import datetime
+from typing import Any, Self, overload
 
 import more_itertools
 from sortedcontainers import SortedList
 
-from .constants import TIME_ZERO
-from .interval import Interval
+from ._typing import Measurable, Ordered
+from .constants import TIME_ZERO, NegativeInfinity
+from .interval import Interval, _Spans
 from .search import weak_predecessor
 from .time_value_node import TimeValueNode, _simplify
 
 
-def _to_new_node(
-    active_node: TimeValueNode | None,
-    time_point: datetime,
-) -> TimeValueNode | None:
+def _to_new_node[T: Ordered](
+    active_node: TimeValueNode[T] | None,
+    time_point: T,
+) -> TimeValueNode[T] | None:
     if active_node is None:
         return TimeValueNode(time_point)
 
     return TimeValueNode.copy(active_node, time_point) if active_node.time_point < time_point else None
 
 
-def _active_node_at_time(nodes: SortedList[TimeValueNode], when: datetime) -> TimeValueNode:
+def _active_node_at_time[T: Ordered](nodes: SortedList[TimeValueNode[T]], when: T) -> TimeValueNode[T]:
     if node := weak_predecessor(nodes, TimeValueNode(when)):
         return node
     else:
         raise RuntimeError("Could not find active node at time.")
 
 
-def _make_range(nodes: SortedList[TimeValueNode], new_interval: Interval) -> None:
+def _make_range[T: Ordered](nodes: SortedList[TimeValueNode[T]], new_interval: Interval[T]) -> None:
     for t in {new_interval.start, new_interval.end}:
         if new_node := _to_new_node(
             active_node=_active_node_at_time(nodes, t),
@@ -44,11 +44,11 @@ def _make_range(nodes: SortedList[TimeValueNode], new_interval: Interval) -> Non
             nodes.add(new_node)
 
 
-def _operate(
-    a: IntervalHandler,
-    b: IntervalHandler,
+def _operate[T: Ordered](
+    a: IntervalHandler[T],
+    b: IntervalHandler[T],
     operand: Callable[[float, float], float],
-) -> IntervalHandler:
+) -> IntervalHandler[T]:
     """Applies ``operand`` to the values of ``a`` and ``b`` over time.
 
     The result only has intervals where ``a`` or ``b`` has one: a gap in both stays a gap.
@@ -58,9 +58,16 @@ def _operate(
     """
     if not isinstance(b, IntervalHandler):
         raise TypeError(f"unsupported operand type(s) for {operand.__name__}: '{type(a)}' and '{type(b)}'")
-    change_times = sorted({n.time_point for n in itertools.chain(a.projection_graph, b.projection_graph)})
+    # The node at `TIME_ZERO` is left out: no interval can start there, so nothing is covered before the first change.
+    change_times = sorted(
+        {
+            n.time_point
+            for n in itertools.chain(a.projection_graph, b.projection_graph)
+            if not isinstance(n.time_point, NegativeInfinity)
+        }
+    )
 
-    intervals: list[Interval] = []
+    intervals: list[Interval[T]] = []
     for start, end in more_itertools.pairwise(change_times):
         node_a, node_b = a.node_at_time(start), b.node_at_time(start)
         if not (_covers_time(node_a) or _covers_time(node_b)):
@@ -72,18 +79,18 @@ def _operate(
         else:
             intervals.append(Interval(start=start, end=end, value=value))
 
-    return IntervalHandler(intervals=intervals, tz=a._tz)
+    return IntervalHandler(intervals=intervals)
 
 
-def _covers_time(node: TimeValueNode) -> bool:
+def _covers_time(node: TimeValueNode[Any]) -> bool:
     """Whether at least one interval spans the time following the node. Degenerate intervals span no time."""
     return any(not interval.is_degenerate for interval in node.intervals)
 
 
-def _relevant_nodes(
-    nodes: SortedList[TimeValueNode],
-    interval: Interval,
-) -> list[TimeValueNode]:
+def _relevant_nodes[T: Ordered](
+    nodes: SortedList[TimeValueNode[T]],
+    interval: Interval[T],
+) -> list[TimeValueNode[T]]:
     if interval.is_degenerate:
         return [_active_node_at_time(nodes, interval.start)]
     else:
@@ -94,7 +101,13 @@ def _relevant_nodes(
         ]
 
 
-def _area_during_interval(handler: IntervalHandler, during: Interval) -> timedelta:
+def _time_of[T: Ordered](node: TimeValueNode[T]) -> T:
+    if isinstance(node.time_point, NegativeInfinity):  # pragma: no cover
+        raise RuntimeError("The node at the beginning of time has no time.")
+    return node.time_point
+
+
+def _area_during_interval(handler: IntervalHandler[Any], during: Interval[Any]) -> Any:
     first_node_in_interval = handler.node_at_time(during.start).copy(during.start)
     last_node_in_interval = handler.node_at_time(during.end).copy(during.end)
 
@@ -108,74 +121,69 @@ def _area_during_interval(handler: IntervalHandler, during: Interval) -> timedel
 
     return sum(
         (
-            during.value * start.value * (end.time_point - start.time_point)
+            during.value * start.value * (_time_of(end) - _time_of(start))
             for start, end in more_itertools.pairwise(relevant_nodes)
         ),
-        start=timedelta(0),
+        # A point minus itself is the zero of whatever the difference of two points is.
+        start=during.start - during.start,
     )
 
 
 @dataclass
-class IntervalHandler:
-    __intervals: list[Interval]
-    __projection_graph: SortedList[TimeValueNode]
-    _tz: ZoneInfo | timezone | None
-    __first_negative: TimeValueNode | None = None
+class IntervalHandler[T: Ordered = datetime]:
+    __intervals: list[Interval[T]]
+    __projection_graph: SortedList[TimeValueNode[T]]
+    __first_negative: TimeValueNode[T] | None = None
 
-    def __init__(
-        self,
-        intervals: Iterable[Interval] = [],
-        tz: ZoneInfo | timezone | None = None,
-    ):
-        self._initialize(tz)
+    def __init__(self, intervals: Iterable[Interval[T]] = []):
+        self._initialize()
         self.add(intervals)
 
-    def _initialize(self, tz: ZoneInfo | timezone | None) -> None:
+    def _initialize(self) -> None:
         self.__intervals = list()
-        self.__projection_graph = SortedList([TimeValueNode(time_point=TIME_ZERO.replace(tzinfo=tz))])
-        self._tz = tz
+        self.__projection_graph = SortedList([TimeValueNode(time_point=TIME_ZERO)])
 
     @property
-    def intervals(self) -> list[Interval]:
+    def intervals(self) -> list[Interval[T]]:
         return list(self.__intervals)
 
-    def __add__(self, other: IntervalHandler) -> IntervalHandler:
+    def __add__(self, other: IntervalHandler[T]) -> IntervalHandler[T]:
         return _operate(self, other, operand=operator.add)
 
-    def __iadd__(self, other: IntervalHandler) -> Self:
+    def __iadd__(self, other: IntervalHandler[T]) -> Self:
         simplified = _operate(self, other, operand=operator.add)
-        self._initialize(tz=self._tz)
+        self._initialize()
         self.add(intervals=simplified.intervals)
         return self
 
-    def __sub__(self, other: IntervalHandler) -> IntervalHandler:
+    def __sub__(self, other: IntervalHandler[T]) -> IntervalHandler[T]:
         return _operate(self, other, operand=operator.sub)
 
-    def __isub__(self, other: IntervalHandler) -> Self:
+    def __isub__(self, other: IntervalHandler[T]) -> Self:
         simplified = _operate(self, other, operand=operator.sub)
-        self._initialize(tz=self._tz)
+        self._initialize()
         self.add(intervals=simplified.intervals)
         return self
 
-    def __mul__(self, other: IntervalHandler) -> IntervalHandler:
+    def __mul__(self, other: IntervalHandler[T]) -> IntervalHandler[T]:
         return _operate(self, other, operand=operator.mul)
 
-    def __imul__(self, other: IntervalHandler) -> Self:
+    def __imul__(self, other: IntervalHandler[T]) -> Self:
         simplified = _operate(self, other, operand=operator.mul)
-        self._initialize(tz=self._tz)
+        self._initialize()
         self.add(intervals=simplified.intervals)
         return self
 
-    def __truediv__(self, other: IntervalHandler) -> IntervalHandler:
+    def __truediv__(self, other: IntervalHandler[T]) -> IntervalHandler[T]:
         return _operate(self, other, operand=operator.truediv)
 
-    def __itruediv__(self, other: IntervalHandler) -> Self:
+    def __itruediv__(self, other: IntervalHandler[T]) -> Self:
         simplified = _operate(self, other, operand=operator.truediv)
-        self._initialize(tz=self._tz)
+        self._initialize()
         self.add(intervals=simplified.intervals)
         return self
 
-    def add(self, intervals: Iterable[Interval]) -> None:
+    def add(self, intervals: Iterable[Interval[T]]) -> None:
         """Adds without simplifying the intervals."""
         self.__intervals.extend(intervals)
         for interval in intervals:
@@ -184,7 +192,7 @@ class IntervalHandler:
                 node._add_interval(interval)
                 self._try_refresh_first_negative_point(node)
 
-    def remove(self, intervals: Collection[Interval]) -> None:
+    def remove(self, intervals: Collection[Interval[T]]) -> None:
         """Removes without simplifying the intervals."""
         self.__intervals = [i for i in self.__intervals if i not in intervals]
 
@@ -197,8 +205,8 @@ class IntervalHandler:
         if self.__first_negative is None:
             self.__first_negative = next((n for n in self.__projection_graph if n.value < 0), None)
 
-    def clone(self) -> IntervalHandler:
-        cloned = IntervalHandler(tz=self._tz)
+    def clone(self) -> IntervalHandler[T]:
+        cloned = IntervalHandler[T]()
         cloned.__intervals = list(self.__intervals)
         cloned.__projection_graph = SortedList(TimeValueNode.clone(given=node) for node in self.__projection_graph)
         cloned.__first_negative = (
@@ -208,7 +216,7 @@ class IntervalHandler:
         )
         return cloned
 
-    def _try_refresh_first_negative_point(self, node: TimeValueNode) -> None:
+    def _try_refresh_first_negative_point(self, node: TimeValueNode[T]) -> None:
         if node.value < 0:
             if self.__first_negative is None or node.time_point < self.__first_negative.time_point:
                 self.__first_negative = node
@@ -217,23 +225,34 @@ class IntervalHandler:
             self.__first_negative = None
 
     @property
-    def projection_graph(self) -> SortedList[TimeValueNode]:
+    def projection_graph(self) -> SortedList[TimeValueNode[T]]:
         return SortedList(self.__projection_graph)
 
-    def node_at_time(self, when: datetime) -> TimeValueNode:
+    def node_at_time(self, when: T) -> TimeValueNode[T]:
         return _active_node_at_time(self.__projection_graph, when)
 
-    def value_at_time(self, when: datetime) -> float:
+    def value_at_time(self, when: T) -> float:
         return _active_node_at_time(self.__projection_graph, when).value
 
-    def get_area(self, during: Interval) -> timedelta:
+    @overload
+    def get_area(self: IntervalHandler[int], during: Interval[int]) -> float: ...
+
+    @overload
+    def get_area[D](self, during: _Spans[Measurable[D]]) -> D: ...
+
+    def get_area(self, during: Any) -> Any:
+        """The value of the handler, summed up over ``during`` and multiplied with the value of ``during``.
+
+        The points have to be `Measurable`. The result is a distance between two points multiplied with a value:
+        a ``timedelta`` for ``datetime`` points, a ``float`` for ``int`` and ``float`` points.
+        """
         return _area_during_interval(self, during)
 
     @property
-    def first_negative_point(self) -> TimeValueNode | None:
+    def first_negative_point(self) -> TimeValueNode[T] | None:
         return self.__first_negative
 
-    def _fetch_value_over(self, interval: Interval, fn: Callable[[float, float], float], start: float) -> float:
+    def _fetch_value_over(self, interval: Interval[T], fn: Callable[[float, float], float], start: float) -> float:
         current = start
         for node in _relevant_nodes(self.__projection_graph, interval):
             if node.time_point >= interval.end:
@@ -241,18 +260,18 @@ class IntervalHandler:
             current = fn(current, node.value)
         return current
 
-    def min_over(self, interval: Interval) -> float:
+    def min_over(self, interval: Interval[T]) -> float:
         if interval.is_degenerate:
             return self.value_at_time(interval.start)
         return self._fetch_value_over(interval, min, math.inf)
 
-    def max_over(self, interval: Interval) -> float:
+    def max_over(self, interval: Interval[T]) -> float:
         if interval.is_degenerate:
             return self.value_at_time(interval.start)
         return self._fetch_value_over(interval, max, -math.inf)
 
-    def intervals_overlapping_with(self, timespan: Interval) -> list[Interval]:
-        intervals: list[Interval] = []
+    def intervals_overlapping_with(self, timespan: Interval[T]) -> list[Interval[T]]:
+        intervals: list[Interval[T]] = []
         for i, node in enumerate(_relevant_nodes(self.__projection_graph, timespan)):
             if i == 0:
                 intervals.extend(

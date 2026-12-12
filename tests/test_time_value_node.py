@@ -285,7 +285,7 @@ def test_time_value_node_value(
     "nodes, interval, expected_node_count",
     [
         (
-            SortedList([TimeValueNode(time_point=TIME_ZERO.replace(tzinfo=None))]),
+            SortedList([TimeValueNode(time_point=TIME_ZERO)]),
             _normal_interval_with_value(value=0),
             1,
         ),

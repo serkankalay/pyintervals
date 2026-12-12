@@ -8,28 +8,29 @@ from typing import Sequence
 from sortedcontainers import SortedList
 
 from pyintervals import Interval
-from pyintervals.constants import TIME_ZERO
+from pyintervals._typing import Ordered
+from pyintervals.constants import TIME_ZERO, NegativeInfinity
 from pyintervals.interval import contains_point
 
 
 @dataclass
-class TimeValueNode:
-    time_point: datetime
-    __intervals: SortedList[Interval] = field(default_factory=SortedList)
-    __starting_intervals: list[Interval] = field(default_factory=list)
-    __ending_intervals: list[Interval] = field(default_factory=list)
+class TimeValueNode[T: Ordered = datetime]:
+    time_point: T | NegativeInfinity
+    __intervals: SortedList[Interval[T]] = field(default_factory=SortedList)
+    __starting_intervals: list[Interval[T]] = field(default_factory=list)
+    __ending_intervals: list[Interval[T]] = field(default_factory=list)
     __value: float = 0.0
 
     @property
-    def intervals(self) -> list[Interval]:
+    def intervals(self) -> list[Interval[T]]:
         return list(self.__intervals)
 
     @property
-    def starting_intervals(self) -> list[Interval]:
+    def starting_intervals(self) -> list[Interval[T]]:
         return list(self.__starting_intervals)
 
     @property
-    def ending_intervals(self) -> list[Interval]:
+    def ending_intervals(self) -> list[Interval[T]]:
         return list(self.__ending_intervals)
 
     @property
@@ -37,7 +38,7 @@ class TimeValueNode:
         return self.__value
 
     def is_redundant(self) -> bool:
-        return self.time_point > TIME_ZERO and not self.__starting_intervals and not self.__ending_intervals
+        return self.time_point is not TIME_ZERO and not self.__starting_intervals and not self.__ending_intervals
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, TimeValueNode):
@@ -67,17 +68,17 @@ class TimeValueNode:
             raise NotImplementedError
         return self.time_point >= other.time_point
 
-    def __add(self, interval: Interval) -> None:
+    def __add(self, interval: Interval[T]) -> None:
         self.__intervals.add(interval)
         if not interval.is_degenerate:
             self.__value += interval.value
 
-    def __remove(self, interval: Interval) -> None:
+    def __remove(self, interval: Interval[T]) -> None:
         self.__intervals.remove(interval)
         if not interval.is_degenerate:
             self.__value -= interval.value
 
-    def _add_interval(self, interval: Interval) -> None:
+    def _add_interval(self, interval: Interval[T]) -> None:
         if interval.end == self.time_point:
             self.__ending_intervals.append(interval)
             if interval.is_degenerate:
@@ -88,7 +89,7 @@ class TimeValueNode:
         if interval.start == self.time_point:
             self.__starting_intervals.append(interval)
 
-    def _remove_interval(self, interval: Interval) -> None:
+    def _remove_interval(self, interval: Interval[T]) -> None:
         if contains_point(interval, self.time_point):
             self.__remove(interval)
         if interval.start == self.time_point:
@@ -96,7 +97,7 @@ class TimeValueNode:
         if interval.end == self.time_point:
             self.__ending_intervals.remove(interval)
 
-    def copy(self, to: datetime | None) -> TimeValueNode:
+    def copy(self, to: T | None) -> TimeValueNode[T]:
         if to is None or to == self.time_point:
             return TimeValueNode.clone(self)
         else:
@@ -124,7 +125,7 @@ class TimeValueNode:
             )
 
     @staticmethod
-    def clone(given: TimeValueNode) -> TimeValueNode:
+    def clone[P: Ordered](given: TimeValueNode[P]) -> TimeValueNode[P]:
         return TimeValueNode(
             given.time_point,
             SortedList(given.__intervals),
@@ -134,5 +135,5 @@ class TimeValueNode:
         )
 
 
-def _simplify(nodes: Sequence[TimeValueNode]) -> list[TimeValueNode]:
+def _simplify[T: Ordered](nodes: Sequence[TimeValueNode[T]]) -> list[TimeValueNode[T]]:
     return list(filterfalse(lambda n: n.is_redundant(), nodes))
