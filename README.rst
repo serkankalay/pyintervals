@@ -235,6 +235,54 @@ timespan, following the same rules as ``overlaps``.
   capacity.intervals_overlapping_with(lunch_break)
   >>> []
 
+Combining handlers
+~~~~~~~~~~~~~~~~~~
+
+The patisserie has 10 seats and takes reservations. How many seats are free at a given time?
+Keep the seats in one handler, the reservations in another and subtract one from the other.
+Handlers support ``+``, ``-``, ``*`` and ``/``, each applied to their values over time.
+
+.. code-block:: python
+
+  seats = IntervalHandler(
+      [
+          Interval(start=datetime(2025,7,21,9,0), end=datetime(2025,7,21,12,0), value=10),
+          Interval(start=datetime(2025,7,21,13,0), end=datetime(2025,7,21,16,0), value=10),
+      ]
+  )
+  reserved = IntervalHandler(
+      [
+          Interval(start=datetime(2025,7,21,10,0), end=datetime(2025,7,21,11,0), value=4),
+          Interval(start=datetime(2025,7,21,13,0), end=datetime(2025,7,21,14,0), value=6),
+      ]
+  )
+
+  free_seats = seats - reserved
+
+  free_seats.value_at_time(datetime(2025,7,21,10,30))
+  >>> 6
+
+  [(i.start.strftime("%H:%M"), i.end.strftime("%H:%M"), i.value) for i in free_seats.intervals]
+  >>> [('09:00', '10:00', 10), ('10:00', '11:00', 6), ('11:00', '12:00', 10), ('13:00', '14:00', 4), ('14:00', '16:00', 10)]
+
+The result is a new handler that only has intervals where at least one of the two handlers has one.
+Neither has anything during the lunch break, so the result has nothing there either.
+Consecutive intervals with the same value are merged into one.
+
+The in-place versions, ``+=``, ``-=``, ``*=`` and ``/=``, update the handler on the left instead.
+Its intervals are replaced by the intervals of the result.
+
+.. code-block:: python
+
+  seats -= reserved
+
+  seats.value_at_time(datetime(2025,7,21,13,30))
+  >>> 4
+
+Division raises a ``ZeroDivisionError`` when the handler on the right is 0 at a time where
+the handler on the left has an interval. ``reserved / seats`` works, as there are seats whenever
+there is a reservation, while ``seats / reserved`` does not.
+
 See roadmap_ for the list of available and upcoming features.
 
 When?
@@ -267,6 +315,7 @@ Features:
     - ✅ Query value over time
     - ✅ Query min/max value over time
     - ✅ Access intervals overlapping with a specific timespan
+    - ✅ Combine handlers with arithmetic operators
 - Single-level Pegging:
     - 🚧 Introduce object association to Intervals
     - 🚧 Single level pegging with first-in-first-out

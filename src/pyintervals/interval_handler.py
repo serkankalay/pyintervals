@@ -6,6 +6,7 @@ import operator
 from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from typing import Self
 from zoneinfo import ZoneInfo
 
 import more_itertools
@@ -48,22 +49,35 @@ def _operate(
     b: IntervalHandler,
     operand: Callable[[float, float], float],
 ) -> IntervalHandler:
-    """Only call this function through the methods bound to `IntervalHandler`."""
+    """Applies ``operand`` to the values of ``a`` and ``b`` over time.
+
+    The result only has intervals where ``a`` or ``b`` has one: a gap in both stays a gap.
+    Consecutive results with the same value are merged into a single interval.
+
+    Only call this function through the methods bound to `IntervalHandler`.
+    """
     if not isinstance(b, IntervalHandler):
         raise TypeError(f"unsupported operand type(s) for {operand.__name__}: '{type(a)}' and '{type(b)}'")
-    change_times = set(n.time_point for n in itertools.chain(a.projection_graph, b.projection_graph))
+    change_times = sorted({n.time_point for n in itertools.chain(a.projection_graph, b.projection_graph)})
 
-    return IntervalHandler(
-        intervals=[
-            Interval(
-                start=start,
-                end=end,
-                value=operand(a.value_at_time(start), b.value_at_time(start)),
-            )
-            for start, end in more_itertools.pairwise(sorted(change_times))
-        ],
-        tz=a._tz,
-    )
+    intervals: list[Interval] = []
+    for start, end in more_itertools.pairwise(change_times):
+        node_a, node_b = a.node_at_time(start), b.node_at_time(start)
+        if not (_covers_time(node_a) or _covers_time(node_b)):
+            continue
+
+        value = operand(node_a.value, node_b.value)
+        if intervals and intervals[-1].end == start and intervals[-1].value == value:
+            intervals[-1] = Interval(start=intervals[-1].start, end=end, value=value)
+        else:
+            intervals.append(Interval(start=start, end=end, value=value))
+
+    return IntervalHandler(intervals=intervals, tz=a._tz)
+
+
+def _covers_time(node: TimeValueNode) -> bool:
+    """Whether at least one interval spans the time following the node. Degenerate intervals span no time."""
+    return any(not interval.is_degenerate for interval in node.intervals)
 
 
 def _relevant_nodes(
@@ -128,38 +142,38 @@ class IntervalHandler:
     def __add__(self, other: IntervalHandler) -> IntervalHandler:
         return _operate(self, other, operand=operator.add)
 
-    def __iadd__(self, other: IntervalHandler) -> None:
+    def __iadd__(self, other: IntervalHandler) -> Self:
         simplified = _operate(self, other, operand=operator.add)
         self._initialize(tz=self._tz)
         self.add(intervals=simplified.intervals)
-        return None
+        return self
 
     def __sub__(self, other: IntervalHandler) -> IntervalHandler:
         return _operate(self, other, operand=operator.sub)
 
-    def __isub__(self, other: IntervalHandler) -> None:
+    def __isub__(self, other: IntervalHandler) -> Self:
         simplified = _operate(self, other, operand=operator.sub)
         self._initialize(tz=self._tz)
         self.add(intervals=simplified.intervals)
-        return None
+        return self
 
     def __mul__(self, other: IntervalHandler) -> IntervalHandler:
         return _operate(self, other, operand=operator.mul)
 
-    def __imul__(self, other: IntervalHandler) -> None:
+    def __imul__(self, other: IntervalHandler) -> Self:
         simplified = _operate(self, other, operand=operator.mul)
         self._initialize(tz=self._tz)
         self.add(intervals=simplified.intervals)
-        return None
+        return self
 
     def __truediv__(self, other: IntervalHandler) -> IntervalHandler:
         return _operate(self, other, operand=operator.truediv)
 
-    def __itruediv__(self, other: IntervalHandler) -> None:
+    def __itruediv__(self, other: IntervalHandler) -> Self:
         simplified = _operate(self, other, operand=operator.truediv)
         self._initialize(tz=self._tz)
         self.add(intervals=simplified.intervals)
-        return None
+        return self
 
     def add(self, intervals: Iterable[Interval]) -> None:
         """Adds without simplifying the intervals."""

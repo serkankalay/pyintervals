@@ -46,7 +46,6 @@ IN_PLACE_OPERAND_MAPPING = {
             None,  # No error expected
             IntervalHandler(
                 intervals=[
-                    Interval(TIME_ZERO, T_NOW - timedelta(days=3), value=0),
                     Interval(
                         T_NOW - timedelta(days=3),
                         T_NOW + timedelta(days=3),
@@ -79,7 +78,6 @@ IN_PLACE_OPERAND_MAPPING = {
             None,  # No error expected
             IntervalHandler(
                 intervals=[
-                    Interval(TIME_ZERO, T_NOW - timedelta(days=3), value=0),
                     Interval(
                         T_NOW - timedelta(days=3),
                         T_NOW - timedelta(days=1),
@@ -122,7 +120,6 @@ IN_PLACE_OPERAND_MAPPING = {
             None,  # No error expected
             IntervalHandler(
                 intervals=[
-                    Interval(TIME_ZERO, T_NOW - timedelta(days=3), value=0),
                     Interval(
                         T_NOW - timedelta(days=3),
                         T_NOW + timedelta(days=1),
@@ -165,7 +162,6 @@ IN_PLACE_OPERAND_MAPPING = {
             None,  # No error expected
             IntervalHandler(
                 intervals=[
-                    Interval(TIME_ZERO, T_NOW - timedelta(days=3), value=0),
                     Interval(
                         T_NOW - timedelta(days=3),
                         T_NOW + timedelta(days=3),
@@ -203,16 +199,10 @@ IN_PLACE_OPERAND_MAPPING = {
             None,  # No error expected
             IntervalHandler(
                 intervals=[
-                    Interval(TIME_ZERO, T_NOW - timedelta(days=3), value=0),
                     Interval(
                         T_NOW - timedelta(days=3),
                         T_NOW + timedelta(days=3),
                         value=10,
-                    ),
-                    Interval(
-                        T_NOW + timedelta(days=3),
-                        T_NOW + timedelta(days=5),
-                        value=0,
                     ),
                     Interval(
                         T_NOW + timedelta(days=5),
@@ -246,7 +236,6 @@ IN_PLACE_OPERAND_MAPPING = {
             None,  # No error expected
             IntervalHandler(
                 intervals=[
-                    Interval(TIME_ZERO, T_NOW - timedelta(days=3), value=0),
                     Interval(
                         T_NOW - timedelta(days=3),
                         T_NOW + timedelta(days=3),
@@ -279,7 +268,6 @@ IN_PLACE_OPERAND_MAPPING = {
             None,  # No error expected
             IntervalHandler(
                 intervals=[
-                    Interval(TIME_ZERO, T_NOW - timedelta(days=3), value=0),
                     Interval(
                         T_NOW - timedelta(days=3),
                         T_NOW - timedelta(days=1),
@@ -322,7 +310,6 @@ IN_PLACE_OPERAND_MAPPING = {
             None,  # No error expected
             IntervalHandler(
                 intervals=[
-                    Interval(TIME_ZERO, T_NOW - timedelta(days=3), value=0),
                     Interval(
                         T_NOW - timedelta(days=3),
                         T_NOW + timedelta(days=1),
@@ -365,7 +352,6 @@ IN_PLACE_OPERAND_MAPPING = {
             None,  # No error expected
             IntervalHandler(
                 intervals=[
-                    Interval(TIME_ZERO, T_NOW - timedelta(days=3), value=0),
                     Interval(
                         T_NOW - timedelta(days=3),
                         T_NOW + timedelta(days=3),
@@ -403,16 +389,10 @@ IN_PLACE_OPERAND_MAPPING = {
             None,  # No error expected
             IntervalHandler(
                 intervals=[
-                    Interval(TIME_ZERO, T_NOW - timedelta(days=3), value=0),
                     Interval(
                         T_NOW - timedelta(days=3),
                         T_NOW + timedelta(days=3),
                         value=10,
-                    ),
-                    Interval(
-                        T_NOW + timedelta(days=3),
-                        T_NOW + timedelta(days=5),
-                        value=0,
                     ),
                     Interval(
                         T_NOW + timedelta(days=5),
@@ -446,7 +426,6 @@ IN_PLACE_OPERAND_MAPPING = {
             None,  # No error expected
             IntervalHandler(
                 intervals=[
-                    Interval(TIME_ZERO, T_NOW - timedelta(days=3), value=0),
                     Interval(
                         T_NOW - timedelta(days=3),
                         T_NOW + timedelta(days=3),
@@ -479,7 +458,6 @@ IN_PLACE_OPERAND_MAPPING = {
             None,  # No error expected
             IntervalHandler(
                 intervals=[
-                    Interval(TIME_ZERO, T_NOW - timedelta(days=3), value=0),
                     Interval(
                         T_NOW - timedelta(days=3),
                         T_NOW - timedelta(days=1),
@@ -522,7 +500,6 @@ IN_PLACE_OPERAND_MAPPING = {
             None,  # No error expected
             IntervalHandler(
                 intervals=[
-                    Interval(TIME_ZERO, T_NOW - timedelta(days=3), value=0),
                     Interval(
                         T_NOW - timedelta(days=3),
                         T_NOW + timedelta(days=1),
@@ -565,14 +542,8 @@ IN_PLACE_OPERAND_MAPPING = {
             None,  # No error expected
             IntervalHandler(
                 intervals=[
-                    Interval(TIME_ZERO, T_NOW - timedelta(days=3), value=0),
                     Interval(
                         T_NOW - timedelta(days=3),
-                        T_NOW + timedelta(days=3),
-                        value=0,
-                    ),
-                    Interval(
-                        T_NOW + timedelta(days=3),
                         T_NOW + timedelta(days=5),
                         value=0,
                     ),
@@ -603,15 +574,9 @@ IN_PLACE_OPERAND_MAPPING = {
             None,  # No error expected
             IntervalHandler(
                 intervals=[
-                    Interval(TIME_ZERO, T_NOW - timedelta(days=3), value=0),
                     Interval(
                         T_NOW - timedelta(days=3),
                         T_NOW + timedelta(days=3),
-                        value=0,
-                    ),
-                    Interval(
-                        T_NOW + timedelta(days=3),
-                        T_NOW + timedelta(days=5),
                         value=0,
                     ),
                     Interval(
@@ -643,10 +608,17 @@ IN_PLACE_OPERAND_MAPPING = {
                     )
                 ]
             ),
-            ZeroDivisionError,
-            None,
-            id="dividing two IntervalHandlers. They both have the exact same domain. "
-            "Where the value of the denominator is zero, there will be a zero division error.",
+            None,  # No error expected
+            IntervalHandler(
+                intervals=[
+                    Interval(
+                        T_NOW - timedelta(days=3),
+                        T_NOW + timedelta(days=3),
+                        value=2,
+                    ),
+                ]
+            ),
+            id="dividing two IntervalHandlers. They both have the exact same domain.",
         ),
         pytest.param(
             operator.truediv,
@@ -871,12 +843,7 @@ IN_PLACE_OPERAND_MAPPING = {
                         T_NOW + timedelta(days=3),
                         value=2,
                     ),
-                    Interval(
-                        T_NOW + timedelta(days=3),
-                        T_NOW + timedelta(days=5),
-                        value=0,
-                    ),
-                    Interval(T_NOW + timedelta(days=5), datetime.max, value=0),
+                    Interval(T_NOW + timedelta(days=3), datetime.max, value=0),
                 ]
             ),
             id="dividing two IntervalHandlers. They both have the exact same domain. "
@@ -913,12 +880,7 @@ IN_PLACE_OPERAND_MAPPING = {
                         T_NOW + timedelta(days=3),
                         value=10,
                     ),
-                    Interval(
-                        T_NOW + timedelta(days=3),
-                        T_NOW + timedelta(days=5),
-                        value=0,
-                    ),
-                    Interval(T_NOW + timedelta(days=5), datetime.max, value=0),
+                    Interval(T_NOW + timedelta(days=3), datetime.max, value=0),
                 ]
             ),
             id="dividing two IntervalHandlers. They both have the exact same domain. "
@@ -955,17 +917,7 @@ IN_PLACE_OPERAND_MAPPING = {
                         T_NOW + timedelta(days=3),
                         value=10,
                     ),
-                    Interval(
-                        T_NOW + timedelta(days=3),
-                        T_NOW + timedelta(days=5),
-                        value=0,
-                    ),
-                    Interval(
-                        T_NOW + timedelta(days=5),
-                        T_NOW + timedelta(days=10),
-                        value=0,
-                    ),
-                    Interval(T_NOW + timedelta(days=10), datetime.max, value=0),
+                    Interval(T_NOW + timedelta(days=3), datetime.max, value=0),
                 ]
             ),
             id="dividing two IntervalHandlers. They both have the exact same domain. "
@@ -995,7 +947,8 @@ def test_operate(
             with pytest.raises(expected_error_type):
                 in_place_operand(a, b)
         else:
-            in_place_operand(a, b)
+            result = in_place_operand(a, b)
+            assert result is a
             assert a == expected
     else:
         if expected_error_type is not None:
@@ -1004,3 +957,75 @@ def test_operate(
         else:
             result = operand(a, b)
             assert result == expected
+
+
+def _day(n: int) -> datetime:
+    return T_NOW + timedelta(days=n)
+
+
+def test_result_only_covers_what_the_operands_cover() -> None:
+    a = IntervalHandler([Interval(_day(1), _day(5), 2), Interval(_day(8), _day(10), 4)])
+    b = IntervalHandler([Interval(_day(3), _day(7), 1)])
+
+    # Nothing before day 1, nothing in the gap between day 7 and day 8, nothing after day 10.
+    assert (a + b).intervals == [
+        Interval(_day(1), _day(3), 2),
+        Interval(_day(3), _day(5), 3),
+        Interval(_day(5), _day(7), 1),
+        Interval(_day(8), _day(10), 4),
+    ]
+
+
+def test_result_keeps_zero_where_an_operand_covers() -> None:
+    a = IntervalHandler([Interval(_day(1), _day(5), 2), Interval(_day(8), _day(10), 4)])
+
+    assert (a - a).intervals == [Interval(_day(1), _day(5), 0), Interval(_day(8), _day(10), 0)]
+
+
+def test_result_merges_consecutive_intervals_with_the_same_value() -> None:
+    a = IntervalHandler([Interval(_day(1), _day(3), 2), Interval(_day(3), _day(5), 1)])
+    b = IntervalHandler([Interval(_day(3), _day(5), 1), Interval(_day(4), _day(4), 7)])
+
+    # 2 until day 3 and 1 + 1 afterwards. The degenerate interval at day 4 does not split the result.
+    assert (a + b).intervals == [Interval(_day(1), _day(5), 2)]
+
+
+def test_result_does_not_merge_over_a_gap() -> None:
+    a = IntervalHandler([Interval(_day(1), _day(3), 2), Interval(_day(5), _day(7), 2)])
+
+    assert (a + IntervalHandler()).intervals == [Interval(_day(1), _day(3), 2), Interval(_day(5), _day(7), 2)]
+
+
+@pytest.mark.parametrize("operand", list(IN_PLACE_OPERAND_MAPPING), ids=lambda o: o.__name__)
+def test_result_of_handlers_without_timespan_is_empty(operand: Callable[[Any, Any], Any]) -> None:
+    only_degenerate = IntervalHandler([Interval(_day(1), _day(1), 5)])
+
+    assert operand(IntervalHandler(), IntervalHandler()).intervals == []
+    assert operand(only_degenerate, IntervalHandler()).intervals == []
+
+
+def test_division_works_where_the_denominator_covers_the_numerator() -> None:
+    a = IntervalHandler([Interval(_day(1), _day(5), 10)])
+    b = IntervalHandler([Interval(_day(0), _day(3), 5), Interval(_day(3), _day(6), 2)])
+
+    assert (a / b).intervals == [
+        Interval(_day(0), _day(1), 0),
+        Interval(_day(1), _day(3), 2),
+        Interval(_day(3), _day(5), 5),
+        Interval(_day(5), _day(6), 0),
+    ]
+
+
+def test_in_place_statement_keeps_the_handler() -> None:
+    a = IntervalHandler([Interval(_day(1), _day(5), 2)])
+    original = a
+
+    a += IntervalHandler([Interval(_day(3), _day(7), 1)])
+    assert a is original
+    assert a.value_at_time(_day(4)) == 3
+
+    a -= IntervalHandler([Interval(_day(3), _day(7), 1)])
+    a *= IntervalHandler([Interval(_day(1), _day(7), 3)])
+    a /= IntervalHandler([Interval(_day(1), _day(7), 2)])
+    assert a is original
+    assert a.intervals == [Interval(_day(1), _day(5), 3), Interval(_day(5), _day(7), 0)]
