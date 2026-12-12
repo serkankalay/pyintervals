@@ -67,6 +67,7 @@ exclude_lines = [
     "def __repr__",
     "@overload",
     '^\s+\.\.\.',
+    ':\s\.\.\.$',
     "if TYPE_CHECKING:",
 ]
 
