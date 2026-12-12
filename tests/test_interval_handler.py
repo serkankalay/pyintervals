@@ -722,8 +722,8 @@ def test_first_negative_point_operations(
         result = handler1 * handler2
     elif operation == "div":
         # To avoid division by zero.
-        handler1.add([Interval(TIME_ZERO, datetime.max, 1)])
-        handler2.add([Interval(TIME_ZERO, datetime.max, 1)])
+        handler1.add([Interval(datetime.min, datetime.max, 1)])
+        handler2.add([Interval(datetime.min, datetime.max, 1)])
         result = handler1 / handler2
     else:
         raise ValueError(f"Unknown operation: {operation}")

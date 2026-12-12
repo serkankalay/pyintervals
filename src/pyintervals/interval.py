@@ -4,6 +4,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from functools import cached_property
 
+from .constants import NegativeInfinity
+
 
 @dataclass(frozen=True, order=True)
 class Interval:
@@ -33,7 +35,7 @@ def _get_ordered(interval: Interval, other: Interval) -> tuple[Interval, Interva
     return (interval, other) if interval.start <= other.start else (other, interval)
 
 
-def contains_point(interval: Interval, point: datetime) -> bool:
+def contains_point(interval: Interval, point: datetime | NegativeInfinity) -> bool:
     if interval.is_degenerate:
         return interval.start == point
     else:

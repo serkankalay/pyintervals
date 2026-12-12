@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 import more_itertools
 from sortedcontainers import SortedList
 
-from .constants import TIME_ZERO
+from .constants import TIME_ZERO, NegativeInfinity
 from .interval import Interval
 from .search import weak_predecessor
 from .time_value_node import TimeValueNode, _simplify
@@ -58,7 +58,14 @@ def _operate(
     """
     if not isinstance(b, IntervalHandler):
         raise TypeError(f"unsupported operand type(s) for {operand.__name__}: '{type(a)}' and '{type(b)}'")
-    change_times = sorted({n.time_point for n in itertools.chain(a.projection_graph, b.projection_graph)})
+    # The node at `TIME_ZERO` is left out: no interval can start there, so nothing is covered before the first change.
+    change_times = sorted(
+        {
+            n.time_point
+            for n in itertools.chain(a.projection_graph, b.projection_graph)
+            if not isinstance(n.time_point, NegativeInfinity)
+        }
+    )
 
     intervals: list[Interval] = []
     for start, end in more_itertools.pairwise(change_times):
@@ -94,6 +101,12 @@ def _relevant_nodes(
         ]
 
 
+def _time_of(node: TimeValueNode) -> datetime:
+    if isinstance(node.time_point, NegativeInfinity):  # pragma: no cover
+        raise RuntimeError("The node at the beginning of time has no time.")
+    return node.time_point
+
+
 def _area_during_interval(handler: IntervalHandler, during: Interval) -> timedelta:
     first_node_in_interval = handler.node_at_time(during.start).copy(during.start)
     last_node_in_interval = handler.node_at_time(during.end).copy(during.end)
@@ -108,7 +121,7 @@ def _area_during_interval(handler: IntervalHandler, during: Interval) -> timedel
 
     return sum(
         (
-            during.value * start.value * (end.time_point - start.time_point)
+            during.value * start.value * (_time_of(end) - _time_of(start))
             for start, end in more_itertools.pairwise(relevant_nodes)
         ),
         start=timedelta(0),
@@ -132,7 +145,7 @@ class IntervalHandler:
 
     def _initialize(self, tz: ZoneInfo | timezone | None) -> None:
         self.__intervals = list()
-        self.__projection_graph = SortedList([TimeValueNode(time_point=TIME_ZERO.replace(tzinfo=tz))])
+        self.__projection_graph = SortedList([TimeValueNode(time_point=TIME_ZERO)])
         self._tz = tz
 
     @property

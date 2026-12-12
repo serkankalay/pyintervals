@@ -8,13 +8,13 @@ from typing import Sequence
 from sortedcontainers import SortedList
 
 from pyintervals import Interval
-from pyintervals.constants import TIME_ZERO
+from pyintervals.constants import TIME_ZERO, NegativeInfinity
 from pyintervals.interval import contains_point
 
 
 @dataclass
 class TimeValueNode:
-    time_point: datetime
+    time_point: datetime | NegativeInfinity
     __intervals: SortedList[Interval] = field(default_factory=SortedList)
     __starting_intervals: list[Interval] = field(default_factory=list)
     __ending_intervals: list[Interval] = field(default_factory=list)
@@ -37,7 +37,7 @@ class TimeValueNode:
         return self.__value
 
     def is_redundant(self) -> bool:
-        return self.time_point > TIME_ZERO and not self.__starting_intervals and not self.__ending_intervals
+        return self.time_point is not TIME_ZERO and not self.__starting_intervals and not self.__ending_intervals
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, TimeValueNode):
