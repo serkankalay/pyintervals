@@ -2,9 +2,8 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Protocol, cast, overload
-from zoneinfo import ZoneInfo
 
 from .interval import Interval
 from .interval_handler import IntervalHandler
@@ -69,8 +68,7 @@ def _via_handler[T](items: Iterable[T], key: Callable[[T], Interval], group_touc
     if not intervals:
         return
 
-    handler = IntervalHandler(tz=cast("ZoneInfo | timezone | None", intervals[0].start.tzinfo))
-    handler.add(intervals)
+    handler = IntervalHandler(intervals)
 
     group: list[T] = []
     group_end: datetime | None = None

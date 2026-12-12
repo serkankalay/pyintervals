@@ -973,22 +973,15 @@ def test_first_negative_point_after_add(
 
 
 @pytest.mark.parametrize(
-    "test_id,intervals,tz",
+    "test_id,intervals",
     [
         (
             "clone_empty_handler",
             [],
-            None,
-        ),
-        (
-            "clone_empty_handler_with_tz",
-            [],
-            None,  # Can add timezone test if needed
         ),
         (
             "clone_single_interval",
             [Interval(datetime(2023, 1, 1), datetime(2023, 1, 10), value=5)],
-            None,
         ),
         (
             "clone_multiple_intervals",
@@ -996,7 +989,6 @@ def test_first_negative_point_after_add(
                 Interval(datetime(2023, 1, 1), datetime(2023, 1, 10), value=5),
                 Interval(datetime(2023, 1, 5), datetime(2023, 1, 15), value=3),
             ],
-            None,
         ),
         (
             "clone_with_negative_intervals",
@@ -1004,12 +996,10 @@ def test_first_negative_point_after_add(
                 Interval(datetime(2023, 1, 1), datetime(2023, 1, 10), value=-5),
                 Interval(datetime(2023, 1, 5), datetime(2023, 1, 15), value=3),
             ],
-            None,
         ),
         (
             "clone_complex_intervals",
             _complex_intervals(),
-            None,
         ),
         (
             "clone_with_overlapping_intervals",
@@ -1018,7 +1008,6 @@ def test_first_negative_point_after_add(
                 Interval(datetime(2023, 1, 5), datetime(2023, 1, 15), value=-3),
                 Interval(datetime(2023, 1, 8), datetime(2023, 1, 12), value=2),
             ],
-            None,
         ),
         (
             "clone_with_degenerate_intervals",
@@ -1027,12 +1016,10 @@ def test_first_negative_point_after_add(
                 Interval(datetime(2023, 1, 5), datetime(2023, 1, 5), value=100),
                 Interval(datetime(2023, 1, 8), datetime(2023, 1, 15), value=3),
             ],
-            None,
         ),
     ],
     ids=[
         "clone_empty_handler",
-        "clone_empty_handler_with_tz",
         "clone_single_interval",
         "clone_multiple_intervals",
         "clone_with_negative_intervals",
@@ -1041,9 +1028,9 @@ def test_first_negative_point_after_add(
         "clone_with_degenerate_intervals",
     ],
 )
-def test_clone_basic(test_id: str, intervals: list[Interval], tz: None) -> None:
+def test_clone_basic(test_id: str, intervals: list[Interval]) -> None:
     """Test basic cloning functionality - clone preserves structure."""
-    handler = IntervalHandler(intervals=intervals, tz=tz)
+    handler = IntervalHandler(intervals=intervals)
     cloned = handler.clone()
 
     # Clone should have same intervals
@@ -1068,9 +1055,6 @@ def test_clone_basic(test_id: str, intervals: list[Interval], tz: None) -> None:
         assert cloned.first_negative_point.value == handler.first_negative_point.value, (
             f"First negative point value mismatch for {test_id}"
         )
-
-    # Clone should have same timezone
-    assert cloned._tz == handler._tz, f"Timezone mismatch for {test_id}"
 
 
 @pytest.mark.parametrize(

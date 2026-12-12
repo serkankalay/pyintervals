@@ -5,9 +5,8 @@ import math
 import operator
 from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from typing import Self
-from zoneinfo import ZoneInfo
 
 import more_itertools
 from sortedcontainers import SortedList
@@ -79,7 +78,7 @@ def _operate(
         else:
             intervals.append(Interval(start=start, end=end, value=value))
 
-    return IntervalHandler(intervals=intervals, tz=a._tz)
+    return IntervalHandler(intervals=intervals)
 
 
 def _covers_time(node: TimeValueNode) -> bool:
@@ -132,21 +131,15 @@ def _area_during_interval(handler: IntervalHandler, during: Interval) -> timedel
 class IntervalHandler:
     __intervals: list[Interval]
     __projection_graph: SortedList[TimeValueNode]
-    _tz: ZoneInfo | timezone | None
     __first_negative: TimeValueNode | None = None
 
-    def __init__(
-        self,
-        intervals: Iterable[Interval] = [],
-        tz: ZoneInfo | timezone | None = None,
-    ):
-        self._initialize(tz)
+    def __init__(self, intervals: Iterable[Interval] = []):
+        self._initialize()
         self.add(intervals)
 
-    def _initialize(self, tz: ZoneInfo | timezone | None) -> None:
+    def _initialize(self) -> None:
         self.__intervals = list()
         self.__projection_graph = SortedList([TimeValueNode(time_point=TIME_ZERO)])
-        self._tz = tz
 
     @property
     def intervals(self) -> list[Interval]:
@@ -157,7 +150,7 @@ class IntervalHandler:
 
     def __iadd__(self, other: IntervalHandler) -> Self:
         simplified = _operate(self, other, operand=operator.add)
-        self._initialize(tz=self._tz)
+        self._initialize()
         self.add(intervals=simplified.intervals)
         return self
 
@@ -166,7 +159,7 @@ class IntervalHandler:
 
     def __isub__(self, other: IntervalHandler) -> Self:
         simplified = _operate(self, other, operand=operator.sub)
-        self._initialize(tz=self._tz)
+        self._initialize()
         self.add(intervals=simplified.intervals)
         return self
 
@@ -175,7 +168,7 @@ class IntervalHandler:
 
     def __imul__(self, other: IntervalHandler) -> Self:
         simplified = _operate(self, other, operand=operator.mul)
-        self._initialize(tz=self._tz)
+        self._initialize()
         self.add(intervals=simplified.intervals)
         return self
 
@@ -184,7 +177,7 @@ class IntervalHandler:
 
     def __itruediv__(self, other: IntervalHandler) -> Self:
         simplified = _operate(self, other, operand=operator.truediv)
-        self._initialize(tz=self._tz)
+        self._initialize()
         self.add(intervals=simplified.intervals)
         return self
 
@@ -211,7 +204,7 @@ class IntervalHandler:
             self.__first_negative = next((n for n in self.__projection_graph if n.value < 0), None)
 
     def clone(self) -> IntervalHandler:
-        cloned = IntervalHandler(tz=self._tz)
+        cloned = IntervalHandler()
         cloned.__intervals = list(self.__intervals)
         cloned.__projection_graph = SortedList(TimeValueNode.clone(given=node) for node in self.__projection_graph)
         cloned.__first_negative = (
